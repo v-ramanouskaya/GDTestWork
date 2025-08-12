@@ -1,10 +1,13 @@
-using System.Collections;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using Random = UnityEngine.Random;
 
 public class SceneManager : MonoBehaviour
 {
+    public event Action<string> EnemyKilledEvent;
+    public event Action<int> WaveStartedEvent;
+    
     public static SceneManager Instance;
 
     public Player Player;
@@ -25,6 +28,8 @@ public class SceneManager : MonoBehaviour
         SpawnWave();
     }
 
+    public int GetTotalWavesCount => Config.Waves.Length;
+    
     public void AddEnemie(Enemie enemie)
     {
         Enemies.Add(enemie);
@@ -33,6 +38,8 @@ public class SceneManager : MonoBehaviour
     public void RemoveEnemie(Enemie enemie)
     {
         Enemies.Remove(enemie);
+        EnemyKilledEvent?.Invoke(enemie.name);
+        
         if(Enemies.Count == 0)
         {
             SpawnWave();
@@ -59,7 +66,8 @@ public class SceneManager : MonoBehaviour
             Instantiate(character, pos, Quaternion.identity);
         }
         currWave++;
-
+        
+        WaveStartedEvent?.Invoke(currWave);
     }
 
     public void Reset()
@@ -67,5 +75,4 @@ public class SceneManager : MonoBehaviour
         UnityEngine.SceneManagement.SceneManager.LoadScene(0);
     }
     
-
 }

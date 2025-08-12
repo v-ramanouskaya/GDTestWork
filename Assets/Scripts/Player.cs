@@ -1,17 +1,47 @@
-using System.Collections;
-using System.Collections.Generic;
+using InputService;
+using PlayerBehaviour;
+using UI;
 using UnityEngine;
 
 public class Player : MonoBehaviour
 {
+    [SerializeField] private int _addHpOnEnemyKill = 5;
+    [SerializeField] private CombatUIController _combatUIController;
+    
     public float Hp;
-    public float Damage;
-    public float AtackSpeed;
-    public float AttackRange = 2;
-
     private float lastAttackTime = 0;
     private bool isDead = false;
     public Animator AnimatorController;
+    private IInputService _playerInputService;
+
+    private AttackBehaviour _attackBehaviour;
+    private MovementBehaviour _movementBehaviour;
+
+    private void Awake()
+    {
+        _playerInputService = new PCInputService();
+        _attackBehaviour = GetComponent<AttackBehaviour>();
+        _movementBehaviour = GetComponent<MovementBehaviour>();
+
+        if (_attackBehaviour == null || _movementBehaviour == null)
+        {
+            Debug.LogError("Missing behaviour components");
+            return;            
+        }
+
+        //Should be replaced with DI injections
+        _attackBehaviour.Initialize(_playerInputService, _combatUIController);
+        _movementBehaviour.Initialize(_playerInputService);
+
+        SceneManager.Instance.EnemyKilledEvent += _ => AddHpOnEnemyKill();
+    }
+
+    private void AddHpOnEnemyKill()
+    {
+        ChangeHP(_addHpOnEnemyKill);
+    }
+
+    private void ChangeHP(int value) => Hp += value;
 
     private void Update()
     {
@@ -25,51 +55,6 @@ public class Player : MonoBehaviour
             Die();
             return;
         }
-
-
-        var enemies = SceneManager.Instance.Enemies;
-        Enemie closestEnemie = null;
-
-        for (int i = 0; i < enemies.Count; i++)
-        {
-            var enemie = enemies[i];
-            if (enemie == null)
-            {
-                continue;
-            }
-
-            if (closestEnemie == null)
-            {
-                closestEnemie = enemie;
-                continue;
-            }
-
-            var distance = Vector3.Distance(transform.position, enemie.transform.position);
-            var closestDistance = Vector3.Distance(transform.position, closestEnemie.transform.position);
-
-            if (distance < closestDistance)
-            {
-                closestEnemie = enemie;
-            }
-
-        }
-
-        if (closestEnemie != null)
-        {
-            var distance = Vector3.Distance(transform.position, closestEnemie.transform.position);
-            if (distance <= AttackRange)
-            {
-                if (Time.time - lastAttackTime > AtackSpeed)
-                {
-                    //transform.LookAt(closestEnemie.transform);
-                    transform.transform.rotation = Quaternion.LookRotation(closestEnemie.transform.position - transform.position);
-
-                    lastAttackTime = Time.time;
-                    closestEnemie.Hp -= Damage;
-                    AnimatorController.SetTrigger("Attack");
-                }
-            }
-        }
     }
 
     private void Die()
@@ -78,7 +63,7 @@ public class Player : MonoBehaviour
         AnimatorController.SetTrigger("Die");
 
         SceneManager.Instance.GameOver();
+        _attackBehaviour.enabled = false;
+        _movementBehaviour.enabled = false;
     }
-
-
 }

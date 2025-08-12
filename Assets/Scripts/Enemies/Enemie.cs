@@ -15,8 +15,12 @@ public class Enemie : MonoBehaviour
     public NavMeshAgent Agent;
 
     private float lastAttackTime = 0;
-    private bool isDead = false;
+    public bool IsDead { get; set; } = false;
 
+    public void TakeDamage(int value)
+    {
+        Hp -= value;
+    }
 
     private void Start()
     {
@@ -27,7 +31,7 @@ public class Enemie : MonoBehaviour
 
     private void Update()
     {
-        if(isDead)
+        if(IsDead)
         {
             return;
         }
@@ -56,16 +60,14 @@ public class Enemie : MonoBehaviour
             Agent.SetDestination(SceneManager.Instance.Player.transform.position);
         }
         AnimatorController.SetFloat("Speed", Agent.speed); 
-        Debug.Log(Agent.speed);
+//        Debug.Log(Agent.speed);
 
     }
 
-
-
-    private void Die()
+    protected virtual void Die()
     {
         SceneManager.Instance.RemoveEnemie(this);
-        isDead = true;
+        IsDead = true;
         AnimatorController.SetTrigger("Die");
     }
 
